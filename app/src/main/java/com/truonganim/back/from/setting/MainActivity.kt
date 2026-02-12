@@ -1,7 +1,6 @@
 package com.truonganim.back.from.setting
 
 import android.Manifest
-import android.content.Context
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -84,37 +83,29 @@ fun HomeScreen(
         )
 
         Text(
-            text = when (permissionState) {
-                NotificationPermissionState.Granted -> "Trạng thái: Đã cấp"
-                NotificationPermissionState.DeniedCanRequest -> "Trạng thái: Chưa cấp (có thể yêu cầu)"
-                NotificationPermissionState.DeniedOpenSettings -> "Trạng thái: Chưa cấp (mở Cài đặt)"
-            },
+            text = if (permissionState == NotificationPermissionState.Granted) "Trạng thái: Đã cấp" else "Trạng thái: Chưa cấp",
             style = MaterialTheme.typography.bodyLarge,
             modifier = Modifier.padding(bottom = 24.dp)
         )
 
-        when (permissionState) {
-            NotificationPermissionState.DeniedCanRequest -> {
-                Button(
-                    onClick = { permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) },
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text("Yêu cầu quyền thông báo")
-                }
+        if (permissionState == NotificationPermissionState.Granted) {
+            Text(
+                text = "Bạn đã cấp quyền thông báo.",
+                style = MaterialTheme.typography.bodyMedium
+            )
+        } else {
+            Button(
+                onClick = { permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("Yêu cầu quyền thông báo")
             }
-            NotificationPermissionState.DeniedOpenSettings -> {
-                Button(
-                    onClick = { viewModel.openNotificationSettings() },
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text("Mở Cài đặt thông báo")
-                }
-            }
-            NotificationPermissionState.Granted -> {
-                Text(
-                    text = "Bạn đã cấp quyền thông báo.",
-                    style = MaterialTheme.typography.bodyMedium
-                )
+            Spacer(modifier = Modifier.padding(8.dp))
+            Button(
+                onClick = { viewModel.openNotificationSettings() },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("Mở Cài đặt thông báo")
             }
         }
     }

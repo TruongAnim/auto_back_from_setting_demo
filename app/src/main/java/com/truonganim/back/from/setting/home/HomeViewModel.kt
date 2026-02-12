@@ -13,32 +13,19 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
     private val permissionManager = NotificationPermissionManager(application.applicationContext)
 
-    private val _permissionState = MutableStateFlow<NotificationPermissionState>(NotificationPermissionState.DeniedCanRequest)
+    private val _permissionState = MutableStateFlow<NotificationPermissionState>(NotificationPermissionState.Denied)
     val permissionState: StateFlow<NotificationPermissionState> = _permissionState.asStateFlow()
 
-    /**
-     * Cập nhật trạng thái quyền. Gọi khi vào màn hình hoặc sau khi từ Settings/request quay lại.
-     * [activity] dùng để biết có thể hiện dialog request hay phải mở Settings.
-     */
+    /** Cập nhật trạng thái quyền. Gọi khi vào màn hình hoặc sau khi từ Settings/request quay lại. */
     fun refreshPermissionState(activity: Activity?) {
         _permissionState.update {
-            when {
-                permissionManager.isGranted() -> NotificationPermissionState.Granted
-                activity != null && permissionManager.shouldShowRequestRationale(activity) -> NotificationPermissionState.DeniedCanRequest
-                else -> NotificationPermissionState.DeniedOpenSettings
-            }
+            if (permissionManager.isGranted()) NotificationPermissionState.Granted else NotificationPermissionState.Denied
         }
     }
 
-    /**
-     * Gọi sau khi Activity nhận kết quả từ permission request (granted/denied).
-     */
+    /** Gọi sau khi Activity nhận kết quả từ permission request (granted/denied). */
     fun onPermissionResult(granted: Boolean) {
-        if (granted) {
-            _permissionState.value = NotificationPermissionState.Granted
-        } else {
-            _permissionState.value = NotificationPermissionState.DeniedOpenSettings
-        }
+        _permissionState.value = if (granted) NotificationPermissionState.Granted else NotificationPermissionState.Denied
     }
 
     fun openNotificationSettings() {
