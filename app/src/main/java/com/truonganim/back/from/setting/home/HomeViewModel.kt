@@ -28,7 +28,24 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         _permissionState.value = if (granted) NotificationPermissionState.Granted else NotificationPermissionState.Denied
     }
 
-    fun openNotificationSettings() {
+    private var permissionWatcherCancel: (() -> Unit)? = null
+
+    /**
+     * Mở Cài đặt thông báo. Nếu truyền [onPermissionGranted], khi user bật quyền tại Settings
+     * sẽ gọi callback (vd. để tự động đưa app lên trước). Gọi [cancelPermissionWatching] khi Activity destroy.
+     */
+    fun openNotificationSettings(activity: Activity?, onPermissionGranted: (() -> Unit)? = null) {
+        permissionWatcherCancel?.invoke()
+        permissionWatcherCancel = null
+        if (activity != null && onPermissionGranted != null) {
+            permissionWatcherCancel = permissionManager.startWatchingForPermission(onGranted = onPermissionGranted)
+        }
         permissionManager.openNotificationSettings()
+    }
+
+    fun cancelPermissionWatching() {
+        permissionWatcherCancel?.invoke()
+        permissionWatcherCancel = null
+        permissionManager.stopWatchingForPermission()
     }
 }

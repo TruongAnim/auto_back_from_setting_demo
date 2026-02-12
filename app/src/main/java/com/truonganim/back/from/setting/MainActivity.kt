@@ -1,6 +1,7 @@
 package com.truonganim.back.from.setting
 
 import android.Manifest
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -18,6 +19,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -68,6 +70,9 @@ fun HomeScreen(
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         viewModel.refreshPermissionState(activity)
     }
+    DisposableEffect(Unit) {
+        onDispose { viewModel.cancelPermissionWatching() }
+    }
 
     Column(
         modifier = modifier
@@ -102,7 +107,17 @@ fun HomeScreen(
             }
             Spacer(modifier = Modifier.padding(8.dp))
             Button(
-                onClick = { viewModel.openNotificationSettings() },
+                onClick = {
+                    viewModel.openNotificationSettings(activity) {
+                        activity?.let {
+                            it.startActivity(
+                                Intent(it, MainActivity::class.java).addFlags(
+                                    Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT
+                                )
+                            )
+                        }
+                    }
+                },
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text("Mở Cài đặt thông báo")

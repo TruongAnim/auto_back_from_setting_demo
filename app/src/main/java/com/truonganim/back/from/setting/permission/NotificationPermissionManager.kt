@@ -5,6 +5,8 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.provider.Settings
 import androidx.core.content.ContextCompat
 import androidx.core.content.PermissionChecker
@@ -14,10 +16,14 @@ import androidx.core.content.PermissionChecker
  * - Kiểm tra trạng thái quyền
  * - Kiểm tra có thể hiện dialog request hay phải mở Settings
  * - Mở màn hình cài đặt notification của app
+ * - Theo dõi khi user bật quyền từ Settings (polling, vì ContentObserver không dùng được cho runtime permission)
  */
 class NotificationPermissionManager(private val context: Context) {
 
     val permission = android.Manifest.permission.POST_NOTIFICATIONS
+
+    private val handler = Handler(Looper.getMainLooper())
+    private var watchRunnable: Runnable? = null
 
     /**
      * Trên API < 33, notification không cần runtime permission nên coi như đã cấp.
@@ -64,4 +70,33 @@ class NotificationPermissionManager(private val context: Context) {
      * Có cần xử lý runtime permission hay không (API 33+).
      */
     fun isNotificationPermissionRequired(): Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+
+    /**
+     * Bắt đầu theo dõi quyền (polling mỗi [pollIntervalMs]). Khi phát hiện đã cấp quyền thì gọi [onGranted].
+     * Gọi [cancel] khi không cần theo dõi nữa (vd: Activity destroy).
+     */
+    fun startWatchingForPermission(
+        pollIntervalMs: Long = 500L,
+        onGranted: () -> Unit
+    ): () -> Unit {
+        stopWatchingForPermission()
+        val runnable = object : Runnable {
+            override fun run() {
+                if (isGranted()) {
+                    stopWatchingForPermission()
+                    onGranted()
+                } else {
+                    handler.postDelayed(this, pollIntervalMs)
+                }
+            }
+        }
+        watchRunnable = runnable
+        handler.postDelayed(runnable, pollIntervalMs)
+        return { stopWatchingForPermission() }
+    }
+
+    fun stopWatchingForPermission() {
+        watchRunnable?.let { handler.removeCallbacks(it) }
+        watchRunnable = null
+    }
 }
